@@ -1,0 +1,142 @@
+**Section 3: Canonical Files & Artifacts**
+
+> Defines the essential project artifacts and their roles—your reference backbone for DevSync.
+
+---
+
+1. **Root–Level Files**
+
+   * **`.gitignore`**
+     *Location:* `/ .gitignore`
+     *Purpose:* Exclude build artifacts, temp files, and sensitive items from Git.
+     *Contents Sketch:*
+
+     ```
+     # PowerShell artifacts
+     *.psd1
+     *.psm1.ps1xml
+     # VSCode
+     .vscode/
+     # Logs & temp
+     *.log
+     *.tmp
+     # Pester cache
+     TestResults/
+     # User-specific
+     .DS_Store
+     node_modules/
+     project_vault/
+     ```
+
+   * **`LICENSE`**
+     *Location:* `/ LICENSE`
+     *Purpose:* Project license (e.g. MIT or Apache-2.0) governing reuse.
+     *Contents Sketch:* Standard open-source license text, with copyright © 2025 Layne Intellectual Property.
+
+   * **`CHANGELOG.md`**
+     *Location:* `/ CHANGELOG.md`
+     *Purpose:* Chronological record of public releases and breaking changes.
+     *Structure:*
+
+     ```markdown
+     # Changelog
+
+     ## [Unreleased]
+
+     ## [1.0.0] – 2025-06-21
+     ### Added
+     - Initial release of `SyncDistinct.psm1`, implementing `Sync-Distinct` cmdlet.
+     - Support for `-SourceA`, `-SourceB`, `-ReplicateBoth`, `-Verbose`, `-WhatIf`.
+     ### Changed
+     - Refactored `CloneAcl` → `Copy-Acl`; `CopyFileWithPermissions` → `Copy-Replica`.
+     ```
+
+   * **`CONTRIBUTING.md`**
+     *Location:* `/ CONTRIBUTING.md`
+     *Purpose:* Guidelines for external contributors: code style (verb-noun cmdlet names), PR process, testing requirements (Pester), commit messages tied to `CHANGELOG.md`.
+
+   * **`CODE_OF_CONDUCT.md`**
+     *Location:* `/ CODE_OF_CONDUCT.md`
+     *Purpose:* Community standards and behavioral expectations, modeled after the \[Contributor Covenant].
+
+   * **`.editorconfig`**
+     *Location:* `/ .editorconfig`
+     *Purpose:* Enforce consistent formatting across editors (e.g. `indent_style = space`, `indent_size = 2`, `end_of_line = crlf`).
+
+   * **`.gitattributes`**
+     *Location:* `/ .gitattributes`
+     *Purpose:* Normalize line endings, mark `project_vault/` as export-ignore, and override Linguist for docs vs. code.
+
+2. **`/src/` Directory**
+
+   * **`SyncDistinct.psm1`**
+     *Location:* `src/SyncDistinct.psm1`
+     *Purpose:* Core PowerShell module implementing `Sync-Distinct` cmdlet and helper functions.
+
+   * **`README.md`**
+     *Location:* `src/README.md`
+     *Purpose:* High-level overview, installation, examples, parameter reference (`-SourceA`, `-SourceB`, `-ReplicateBoth`, `-Verbose`, `-WhatIf`).
+     *Quick-start Example:*
+
+     ```powershell
+     Import-Module .\SyncDistinct.psm1 -Force
+     Sync-Distinct -SourceA C:\Dev -SourceB D:\Backup -Verbose
+     ```
+
+   * **`LOGIC.md`**
+     *Location:* `src/LOGIC.md`
+     *Purpose:* Plain-English and minimal pseudo-code representation of the module’s flow:
+
+     1. **Inventory Phase:** build `(RelPath, FullPath, Hash)` tables for A & B
+     2. **Add-Only Sync:** `UniqueA → B`, `UniqueB → A` with ACL cloning
+     3. **Collision Handling:** tag `_from-A`/`_from-B` on content mismatches
+     4. **Safety:** `ShouldProcess` guards, `-WhatIf` support, transcript logging
+
+   * **`CONFIG.json`**
+     *Location:* `src/CONFIG.json`
+     *Purpose:* Externalize defaults & filters for easy tweaking.
+
+     ```json
+     {
+       "TimestampFormat": "yyyyMMdd_HHmmss",
+       "ReplicaSuffixFromA": "from-A",
+       "ReplicaSuffixFromB": "from-B",
+       "IncludePatterns": ["*"],
+       "ExcludePatterns": ["*.tmp","*.log"],
+       "LogFile": ""
+     }
+     ```
+
+3. **`/tests/` Directory**
+
+   * **`TEST_PLAN.md`**
+     *Location:* `tests/TEST_PLAN.md`
+     *Purpose:* Outlines manual and Pester test scenarios:
+
+     * Dry-run vs real copy
+     * ACL cloning verification
+     * Collision cases with/without `-ReplicateBoth`
+     * Include/exclude patterns
+     * Error and edge-case handling
+
+   * **`/tests/*.Tests.ps1`** *(future)*
+     *Purpose:* Pester scripts implementing the above scenarios.
+
+4. **Examples & GitHub Metadata**
+
+   * **`/examples/`**
+     *Location:* `/ examples/`
+     *Purpose:* Sample invocation scripts for common scenarios, e.g. `sync-dev-to-backup.ps1`.
+
+   * **`.github/ISSUE_TEMPLATE/` & `.github/PULL_REQUEST_TEMPLATE/`**
+     *Location:* `/ .github/ISSUE_TEMPLATE/`, `/ .github/PULL_REQUEST_TEMPLATE/`
+     *Purpose:* Standardized issue and PR templates to capture metadata (e.g. environment, reproducible steps).
+
+5. **Optional “project\_vault”**
+
+   * **`/project_vault/`**
+     *Location:* `/ project_vault/`
+     *Purpose:* Archive large canonical recaps or deep-dive docs (e.g. `DevSync-Canonical-Recap-2025-06-21.pdf`), excluded from Git via `.gitignore`.
+
+---
+

@@ -1,0 +1,36 @@
+**Section 2: Meta-instructions & Workflow Principles**
+
+> These rules govern *how* we work—keeping iterations small, code decoupled, history preserved, and drift detected early.
+
+---
+
+1. **Atomic Iterations**
+
+   * **One change per cycle**: Every iteration (feature, bugfix, refactor) must target a single, well-defined scope.
+   * **Baseline reconciliation**: Before beginning a new task, the *current* “baseline” script/module must be up-to-date and committed (or documented) so we’re never working off an outdated state.
+   * **Prompt on multitasking**: If a request bundles multiple features or fixes, pause and ask to split into separate iterations.
+
+2. **Modularity & Reusability**
+
+   * **Single-responsibility units**: Encapsulate each logical operation (e.g. file-inventory, ACL-copy, collision-replica) in its own function-or-file.
+   * **Clear interfaces**: Helper functions expose minimal, well-typed parameters and return predictable outputs (pscustomobjects, booleans, etc.).
+   * **Loose coupling**: Avoid global state; pass in `$SourceA`, `$SourceB`, `-ReplicateBoth` explicitly rather than hard-coding within functions.
+   * **Configuration over convention**: Move any magic values (timestamp format, default paths, include/exclude filters) into a `CONFIG.json` or similar.
+
+3. **Provenance Maintenance**
+
+   * **CHANGELOG.md discipline**: Every iteration updates `CHANGELOG.md` with a date-stamped entry summarizing the change’s “why” and “what.”
+   * **Commit messaging**: Write commit messages that reflect the user-facing purpose (“Add -ReplicateBoth collision pass,” “Fix missing Test-Path guard”) not just code diffs.
+   * **Artifact versioning**: Tag module releases (e.g., v1.0.0) once feature-sets stabilize, so tasks refer to precise versions.
+
+4. **Deviation Detection & Correction**
+
+   * **Canonical workspace enforcement**: All work must occur under `C:\Users\WorkstationAdmin\dev\projects\DevSync\src\` (future: `C:\Users\robert\dev\projects\DevSync\src\`). If any command or file path targets elsewhere, **immediately warn** and direct migration.
+   * **Context drift alerts**: I will monitor for out-of-scope requests (e.g., editing other project files) and *pause* to re-anchor us to DevSync.
+   * **Syntax & formatting checks**: Commands must target PowerShell 7.5.1; multi-line blocks copy/paste-friendly; default values via switches, not `-Flag=Value`.
+
+5. **Continuous Proactive Feedback**
+
+   * **Clarification prompts**: Whenever requirements are ambiguous or could yield major benefit if expanded (e.g., “Should we add include/exclude filters now?”), I’ll highlight the gap and suggest next steps.
+   * **Educated-guess disclaimers**: I’ll explicitly note when a suggestion is based on best-guess (e.g., filesystem limits on deep paths) versus fact-checked.
+   * **Improvement suggestions**: If sharing a large doc or codebase would eliminate oversight, I’ll remind you (reflecting our success ingesting the full PowerShell 7.5 docs).

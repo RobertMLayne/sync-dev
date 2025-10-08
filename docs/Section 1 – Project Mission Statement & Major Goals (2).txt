@@ -1,0 +1,46 @@
+### Section 1: Project Mission Statement & Major Goals
+
+**Project Name:** DevSync
+**Canonical Script:** SyncDistinct.psm1
+**Cmdlet:** `Sync-Distinct`
+
+---
+
+#### 1.1 Mission Statement
+
+> Provide a reliable, add-only synchronization tool between two directories that ensures **every** file present in either location ends up in both, **without** ever overwriting or deleting existing content, and that newly-copied files inherit the exact NTFS ACLs (permissions) from their source.
+
+#### 1.2 Major Goals
+
+1. **Distinct-only Sync**
+
+   * Copy only files that are **present in one folder but not** in the other.
+   * Never delete or overwrite files already existing on either side.
+
+2. **ACL Cloning**
+
+   * After copying a file, immediately clone its ACL from source to destination so permissions stay consistent.
+
+3. **Two-Way Collision Handling**
+
+   * Default behavior: on name-collision with differing content, copy **A→B** with a `_from-A` timestamp tag.
+   * Optional `-ReplicateBoth` switch: also perform **B→A** collision copies, tagging `_from-B`.
+
+4. **Safety & Transparency**
+
+   * Full support for `-WhatIf` (dry-run) and `-Verbose` modes via PowerShell’s `SupportsShouldProcess`.
+   * Transcript logging of every action for audit and debugging.
+
+5. **Modularity & Maintainability**
+
+   * Encapsulate repeated logic into well-named helper functions (`Get-FileTable`, `Copy-Acl`, `Copy-Replica`).
+   * Adhere to PowerShell best practices: strict mode, error-stop, clear parameter validation.
+
+6. **Scalability & Extensibility**
+
+   * Code structure and forthcoming config schema permit easy addition of features (e.g., include/exclude patterns, file-type filters, logging options).
+
+---
+
+**Prompt:**
+Please review the Mission Statement and Major Goals above. Let me know if anything is missing, misphrased, or needs refinement before I proceed to **Section 2: Meta-instructions & Workflow Principles**.

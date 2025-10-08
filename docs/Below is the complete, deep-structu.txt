@@ -1,0 +1,241 @@
+Below is the **complete, deep-structured project knowledge base recap** for **DevSync**. You can now paste/upload this into a new conversation as your canonical reference, and we’ll pick up there at maximum velocity.
+
+---
+
+# DevSync Canonical Knowledge Recap
+
+---
+
+## Section 1: Project Mission Statement & Major Goals
+
+**Project Name:** DevSync
+**Canonical Script:** `Sync-Distinct.psm1`
+**Cmdlet Name:** `Sync-Distinct`
+
+### 1.1 Mission Statement
+
+Provide a reliable, **add-only** synchronization tool between two directories that ensures:
+
+* **Every** file present in either location ends up in both.
+* **Never** overwrites or deletes existing content.
+* **Newly-copied** files inherit the exact NTFS ACLs from their source.
+
+### 1.2 Major Goals
+
+1. **Distinct-only Sync**
+
+   * Copy only files present in one folder but not the other.
+   * Never delete or overwrite existing files on either side.
+
+2. **ACL Cloning**
+
+   * After copying, immediately clone ACL from source to destination.
+
+3. **Two-Way Collision Handling**
+
+   * **Default:** On name-collision with differing content, copy A→B tagged `_from-A`.
+   * **`-ReplicateBoth` switch:** Also perform B→A collision copies tagged `_from-B`.
+
+4. **Safety & Transparency**
+
+   * Full support for `-WhatIf` (dry-run) and `-Verbose`.
+   * Transcript logging of every action.
+
+5. **Modularity & Maintainability**
+
+   * Encapsulate repeated logic into helper functions (`Get-FileTable`, `Copy-Acl`, `Copy-Replica`).
+   * Adhere to PowerShell best practices: strict mode, error-stop, parameter validation.
+
+6. **Scalability & Extensibility**
+
+   * Code and forthcoming config schema permit easy addition of features (filters, patterns, logging options).
+
+---
+
+## Section 2: Meta-instructions & Workflow Principles
+
+1. **Atomic Iterations**
+
+   * One feature/bugfix per iteration; update baseline before adding new functionality.
+
+2. **Modularity**
+
+   * Break code into discrete, reusable helpers and modules.
+   * Encourage separate files for functions, config, docs, tests.
+
+3. **Provenance Maintenance**
+
+   * Always update `CHANGELOG.md` and document commit purpose before proceeding.
+
+4. **Deviation Triggers**
+
+   * If working outside canonical dir (`C:\Users\robert\dev\projects\DevSync\src\`), immediately warn and migrate.
+   * If multiple features started in one request, prompt to reconcile project state first.
+
+5. **CLI Formatting & Context**
+
+   * Target PowerShell 7.5.1 syntax.
+   * Multi-line commands must be copy/paste-friendly; one-liners formatted as such.
+   * All “transcribe” commands default to non-destructive.
+
+6. **Proactive Feedback Loop**
+
+   * Point out potential high-impact enhancements or overlooked optimizations unprompted.
+   * Ask for clarifications only when strictly required.
+
+---
+
+## Section 3: Canonical Files & Artifacts
+
+```
+C:\Users\robert\dev\projects\DevSync\
+├── src\
+│   ├── Sync-Distinct.psm1
+│   ├── README.md
+│   ├── LOGIC.md
+│   ├── CONFIG.json
+│   ├── .editorconfig
+│   ├── .gitattributes
+│   └── .gitignore
+├── examples\
+│   └── sync-dev-to-backup.ps1
+├── tests\
+│   └── TEST_PLAN.md
+├── .github\
+│   ├── ISSUE_TEMPLATE.md
+│   └── PULL_REQUEST_TEMPLATE.md
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── CHANGELOG.md
+├── LICENSE.md
+└── project_vault/    (archive of deep recaps, e.g. DevSync-Canonical-Recap-YYYY-MM-DD.pdf)
+```
+
+* **`src/README.md`**
+  Overview, install, usage, flags, contact (Robert M. Layne, Ph.D. | LayneIP), links to docs.
+
+* **`src/LOGIC.md`**
+  Plain-English + symbolic program flow (inventory, add-only sync, collision, logging).
+
+* **`src/CONFIG.json`**
+  Defaults & filters (timestamp format, suffix tags, include/exclude patterns).
+
+* **`src/.editorconfig`**
+  Enforce consistent indentation, charset, line endings.
+
+* **`src/.gitattributes`**
+  Normalize line endings; mark `project_vault/` as export-ignore.
+
+* **`src/.gitignore`**
+  Ignore logs, temp files, `project_vault/`, PowerShell temporary outputs.
+
+* **`examples/`**
+  Sample invocation scripts.
+
+* **`tests/TEST_PLAN.md`**
+  Outline test scenarios & expected outcomes.
+
+* **`.github/ISSUE_TEMPLATE.md` & `PULL_REQUEST_TEMPLATE.md`**
+  Standardize metadata for contributors.
+
+* **`CONTRIBUTING.md`**
+  Guidelines for contributions: code style (noun-verb for cmdlet names), PR process, testing, review.
+
+* **`CODE_OF_CONDUCT.md`**
+  Community standards and expectations.
+
+* **`CHANGELOG.md`**
+  \[Keep a Changelog] format: Unreleased + versioned sections.
+
+* **`LICENSE.md`**
+  Project license (e.g. MIT or your preferred OSI-approved license).
+
+* **`project_vault/`**
+  Archive of large recaps for context reload.
+
+---
+
+## Section 4: Key Implementations
+
+### 4.1 `Sync-Distinct` Cmdlet
+
+* **Parameters:**
+
+  * `[string]$SourceA` – path to first folder (validate exists).
+  * `[string]$SourceB` – path to second folder.
+  * `[switch]$ReplicateBoth` – include B→A replicas.
+
+* **Helpers:**
+
+  1. **`Get-FileTable($Root)`** → returns list of `{RelPath, Full, Hash}`.
+  2. **`Copy-Acl($From,$To)`** → `ShouldProcess`, then `Get-Acl | Set-Acl`.
+  3. **`Copy-Replica($DestRoot,$Row,$Tag)`** → timestamped copy + ACL clone.
+
+* **Main Flow:**
+
+  1. **Inventory** → `$tblA`, `$tblB`.
+  2. **Pass 1:** Items only in A → copy to B + ACL.
+  3. **Pass 2:** Items only in B → copy to A + ACL.
+  4. **Pass 3a:** Collisions: A→B replicas.
+  5. **Pass 3b:** If `-ReplicateBoth`, B→A replicas.
+  6. **Logging:** Transcript start/stop, `ShouldProcess`, `-WhatIf`, `Write-Verbose`.
+
+* **Dependencies:**
+  PowerShell 7.5.1, NTFS ACL support, built-in `Get-FileHash`, `Compare-Object`, `Get-Acl`.
+
+---
+
+## Section 5: Outstanding Issues & Unfinished Tasks
+
+1. **CONFIG.json Loading:** implement parsing at startup.
+2. **Include/Exclude Patterns:** wire up `IncludePatterns`/`ExcludePatterns`.
+3. **Unit Tests:** scaffold Pester tests for each pass.
+4. **Performance:** consider parallel hash computation for large trees.
+5. **Logging Levels:** separate transcript vs. custom log file.
+
+---
+
+## Section 6: Recent Enhancements & Key Decisions
+
+* Switched to **`ShouldProcess`** for safe operations.
+* Added **`-ReplicateBoth`** flag for two-way replicas.
+* Refactored into **helper functions** for clarity.
+* Externalized **suffix tags** and **timestamp format** into `CONFIG.json`.
+
+---
+
+## Section 7: Required Context for Next Steps
+
+* **PowerShell version:** 7.5.1 (ensure cross-platform compatibility).
+* **User account:** `C:\Users\robert\dev\projects\DevSync\`.
+* **Company info:** Robert M. Layne, Ph.D. (Layne Intellectual Property).
+* **GitHub repo:** `https://github.com/layneIP/DevSync` (to be created).
+
+---
+
+## Section 8: Useful Meta-Learnings & Best Practices
+
+* **Atomic Iterations** and **Deviation Triggers** prevent drift.
+* **Modular helpers** boost reuse across projects.
+* **Canonical docs** (README, LOGIC, CONFIG) accelerate new-thread onboarding.
+* **Proactive feedback loops** catch hidden optimizations early.
+
+---
+
+## Section 9: Attachments & Documentation Snapshots
+
+* **Paths to source files:**
+
+  * `/src/Sync-Distinct.psm1`
+  * `/src/LOGIC.md`, `/src/CONFIG.json`
+* **Deep recap PDF:** `project_vault/DevSync-Canonical-Recap-2025-06-21.pdf`
+* **Test plan:** `/tests/TEST_PLAN.md`
+* **Contribution templates:** `.github/ISSUE_TEMPLATE.md`, `.github/PULL_REQUEST_TEMPLATE.md`
+
+---
+
+**Next Steps:**
+
+1. **Copy/upload** this entire recap at the start of a new thread.
+2. Confirm or refine any section.
+3. Proceed with GitHub repo creation, file scaffolding, and implementation tasks.

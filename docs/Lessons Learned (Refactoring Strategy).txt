@@ -1,0 +1,15 @@
+# Lessons Learned (Refactoring Strategy)
+
+The history of “high-velocity renaming” suggests the code underwent many quick changes. To avoid such churn in the future, the team should adopt a clear naming and design strategy upfront. For example
+
+ Consistent Naming Conventions Decide on a verb-noun pattern early (`Sync-Distinct`, `Copy-Replica`, `Copy-Acl` all use the approved verb-first style). Resist ad-hoc renames unless they add clarity. For instance, one could standardize that helper functions use hyphenated verbs (Copy, Get, etc.).  If initial names were inconsistent (`CloneAcl` vs `Copy-Acl`), it’s better to pick one style from the start.
+
+ Design Before Coding Sketch the module’s interface (cmdlet and function names, parameters) before implementation. Keeping a brief spec helps prevent later renaming. Use descriptive names that capture intent (e.g. “Sync-Distinct” clearly suggests syncing only distinct items).
+
+ Versioning and Documentation Follow Semantic Versioning so that any breaking change (like renaming a function) bumps the major version. Maintain the changelog as we did, so refactoring is documented. This way, if users rely on an older name, the changelog and version communicate “breaking change in 2.0.0 function `X` renamed to `Y`”.
+
+ Refactoring Strategy When restructuring, do it in small steps with tests. For example, after adding a new function, add tests for it. Before renaming, ensure tests cover old behavior so the rename won’t change functionality. Using automated tests (Pester) to lock down behavior means you can refactor names without fear of breaking logic. The Pester docs even suggest importing the module and mocking internals to test every function.
+
+ Avoid Broad Refactors in Production Code Reserve large renames for major versions. For faster iteration, prototype and experiment in a separate branch or draft, then finalize stable names for release. Once the team agrees on a canonical structure (per the DevSync style), stick with it to minimize churn.
+
+By planning and using strong versioningdocumentation practices, future updates will be smoother.  Changelog entries and Semantic Versioning will ensure that renames or reorganizations are clearly communicated to users. In short, think ahead about the public “API” of this script (function names and behavior) and treat it with the same rigor as a library interface. This will preserve stability and make maintenance easier in the long run.

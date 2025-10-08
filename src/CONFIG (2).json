@@ -1,0 +1,28 @@
+# CONFIG.json
+
+A future-facing JSON configuration schema might include options for customizing the sync behavior. For example
+
+```json
+{
+  SourceA CpathtofolderA,
+  SourceB CpathtofolderB,
+  CloneAcl true,
+  Recursive true,
+  WhatIf false,
+  Verbose false,
+  IncludeFileTypes [],
+  ExcludeFolders [],
+  LogFile 
+}
+```
+
+ SourceASourceB (string) the two directory paths to synchronize.
+ CloneAcl (boolean) whether to replicate ACLs (permissions) on copied files (default `true`).
+ Recursive (boolean) whether to include subfolders (default `true`).
+ WhatIf (boolean) if `true`, show planned actions without copying (same as `-WhatIf`).
+ Verbose (boolean) if `true`, enable detailed logging.
+ IncludeFileTypes (array of strings) wildcard patterns to include (e.g. `[.txt,.md]`).
+ ExcludeFolders (array of strings) folder names to skip (e.g. `[.git,node_modules]`).
+ LogFile (string) path to a log file to write operations (if empty, no file logging).
+
+This stub shows possible keys and their types. A future version of the script could read such a JSON to override defaults or specify patterns.  (For example, users might want to skip temporary or backup files, control recursion, or log all actions to disk.)

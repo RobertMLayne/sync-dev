@@ -1,0 +1,262 @@
+
+--- CHANGELOG.md ---
+# CHANGELOG.md
+
+We follow a [“Keep a Changelog”](httpskeepachangelog.com) style.  Each version has an entry with sections like Added, Changed, etc.  Our initial (1.0.0) entry describes the completed functionality and notes any renamingrefactoring that occurred during development.
+
+```
+# Changelog
+
+## [1.0.0] - 2025-06-21
+
+### Added
+- Initial release of SyncDistinct.psm1.  Implements synchronization of unique files between two directories. Files present in one directory and not the other are copied accordingly, then their ACLs are cloned so that permissions match on both sides. Supports the `Sync-Distinct` cmdlet with parameters `-SourceA` and `-SourceB`, as well as `-Verbose` and `-WhatIf` flags.
+
+### Changed (from earlier drafts)
+- Function renames The helper functions were renamed for clarity. The original `CloneAcl` function was renamed to `Copy-Acl`, and the old `CopyFileWithPermissions` routine was refactored into `Copy-Replica`.
+- Parameter renaming The folder parameters were standardized to `SourceA``SourceB` (from earlier drafts like `Primary``Mirror`). This makes the roles symmetric.
+- Restructuring File-listing and difference logic were refactored into clear steps; repeated code was consolidated into the helpers above.
+
+(No prior public versions; these are non-breaking renames made during final cleanup before v1.0.0.)
+```
+
+This changelog entry shows the initial release date and version. We grouped changes under Added (new features in 1.0.0) and Changed (key renamingsrefactoring).  We followed the guideline that the latest version is listed first and categorized changes for readability.  Notably, since these renames were made before v1.0.0 was released, we mention them under “Changed” with a note that they apply to internal drafts. Future versions would similarly list new features or breaking changes (e.g. if functions or parameters were renamed again, the Major version would be bumped under [SemVer rules].
+
+--- Code Review & Evaluation.txt ---
+# Code Review & Evaluation
+
+Logical Soundness The overall algorithm (list files, compute differences, copy missing files, clone ACLs) is sound for achieving the union of directories. It correctly avoids copying files that already exist on both sides. Key assumptions (e.g. that file names are compared relative to the base path) are reasonable. As noted, one caveat is that files with the same name but different contents are treated as “common” and not synchronized – a conscious design choice but worth documenting or handling explicitly if needed.
+
+Modularity The helper functions (`Copy-Replica`, `Copy-Acl`) nicely factor repeated tasks. It would be wise to ensure `Copy-Replica` also sets any desired file attributes (e.g. preserving last-write time) if needed. If the code currently copies files and then separately clones ACLs, one could consider integrating them (i.e. have `Copy-Replica` call `Copy-Acl` internally, which is already likely done). This separation is clear and maintainable.
+
+ShouldProcess To support `-WhatIf` and `-Confirm`, the script should use `[CmdletBinding(SupportsShouldProcess)]` and call `$PSCmdlet.ShouldProcess(...)` for each copyACL action. If not already present, this should be added (the logs suggest it is, since `-WhatIf` was used). As per best practice, the script shouldn’t manually check a `$WhatIf` variable; using `ShouldProcess` handles it automatically.
+
+Flags & Logging The script has `-Verbose` and presumably uses `Write-Verbose` for logging, which is good. It supports `-WhatIf` properly. Missing flags it might be helpful to add a `-Force` switch or confirm-prompt for overwriting files, although `-Force` is less needed if `ShouldProcess` handles prompts. A `-Confirm` could be added (which comes automatically with `SupportsShouldProcess`). The script could also offer a “dry-run” mode via a parameter or config (which is essentially `-WhatIf`).
+
+For logging, beyond verbose output, it could write a summary at the end (e.g. “X files copied, Y ACLs cloned”). A `-LogFile` parameter or config (as in `CONFIG.json`) would let users capture output to a file. This can help in automation or audit trails. Also consider error handling use `trycatch` around file operations so one failure doesn’t abort the entire sync, and log any errors encountered.
+
+Fallbacks In case of missing directories, the code should create them (`New-Item -ItemType Directory`) before copying. If a path doesn’t exist at all, the script should error cleanly. If an ACL cannot be copied (e.g. because of insufficient permissions), the script should warn (`Write-Warning`) but continue.
+
+Overall, the steps seem functionally valid. The modular helpers are clear. Possible enhancements include more robust error handling, optional file attribute preservation, and additional toggles (exclude patterns, one-way mode, etc.). Adding such flags and logging options would make the tool more flexible and traceable.
+
+--- docs\DevSync Canonical Document Creation and Codebase Review.pdf ---
+[binary or unreadable]
+
+--- docs\Lessons Learned (Refactoring Strategy).txt ---
+# Lessons Learned (Refactoring Strategy)
+
+The history of “high-velocity renaming” suggests the code underwent many quick changes. To avoid such churn in the future, the team should adopt a clear naming and design strategy upfront. For example
+
+ Consistent Naming Conventions Decide on a verb-noun pattern early (`Sync-Distinct`, `Copy-Replica`, `Copy-Acl` all use the approved verb-first style). Resist ad-hoc renames unless they add clarity. For instance, one could standardize that helper functions use hyphenated verbs (Copy, Get, etc.).  If initial names were inconsistent (`CloneAcl` vs `Copy-Acl`), it’s better to pick one style from the start.
+
+ Design Before Coding Sketch the module’s interface (cmdlet and function names, parameters) before implementation. Keeping a brief spec helps prevent later renaming. Use descriptive names that capture intent (e.g. “Sync-Distinct” clearly suggests syncing only distinct items).
+
+ Versioning and Documentation Follow Semantic Versioning so that any breaking change (like renaming a function) bumps the major version. Maintain the changelog as we did, so refactoring is documented. This way, if users rely on an older name, the changelog and version communicate “breaking change in 2.0.0 function `X` renamed to `Y`”.
+
+ Refactoring Strategy When restructuring, do it in small steps with tests. For example, after adding a new function, add tests for it. Before renaming, ensure tests cover old behavior so the rename won’t change functionality. Using automated tests (Pester) to lock down behavior means you can refactor names without fear of breaking logic. The Pester docs even suggest importing the module and mocking internals to test every function.
+
+ Avoid Broad Refactors in Production Code Reserve large renames for major versions. For faster iteration, prototype and experiment in a separate branch or draft, then finalize stable names for release. Once the team agrees on a canonical structure (per the DevSync style), stick with it to minimize churn.
+
+By planning and using strong versioningdocumentation practices, future updates will be smoother.  Changelog entries and Semantic Versioning will ensure that renames or reorganizations are clearly communicated to users. In short, think ahead about the public “API” of this script (function names and behavior) and treat it with the same rigor as a library interface. This will preserve stability and make maintenance easier in the long run.
+
+--- docs\Section 1 – Project Mission Statement & Major Goals.txt ---
+[binary or unreadable]
+
+--- docs\Section 2 – Meta-instructions & Workflow Principles.txt ---
+**Section 2: Meta-instructions & Workflow Principles**
+
+> These rules govern *how* we work—keeping iterations small, code decoupled, history preserved, and drift detected early.
+
+---
+
+1. **Atomic Iterations**
+
+   * **One change per cycle**: Every iteration (feature, bugfix, refactor) must target a single, well-defined scope.
+   * **Baseline reconciliation**: Before beginning a new task, the *current* “baseline” script/module must be up-to-date and committed (or documented) so we’re never working off an outdated state.
+   * **Prompt on multitasking**: If a request bundles multiple features or fixes, pause and ask to split into separate iterations.
+
+2. **Modularity & Reusability**
+
+   * **Single-responsibility units**: Encapsulate each logical operation (e.g. file-inventory, ACL-copy, collision-replica) in its own function-or-file.
+   * **Clear interfaces**: Helper functions expose minimal, well-typed parameters and return predictable outputs (pscustomobjects, booleans, etc.).
+   * **Loose coupling**: Avoid global state; pass in `$SourceA`, `$SourceB`, `-ReplicateBoth` explicitly rather than hard-coding within functions.
+   * **Configuration over convention**: Move any magic values (timestamp format, default paths, include/exclude filters) into a `CONFIG.json` or similar.
+
+3. **Provenance Maintenance**
+
+   * **CHANGELOG.md discipline**: Every iteration updates `CHANGELOG.md` with a date-stamped entry summarizing the change’s “why” and “what.”
+   * **Commit messaging**: Write commit messages that reflect the user-facing purpose (“Add -ReplicateBoth collision pass,” “Fix missing Test-Path guard”) not just code diffs.
+   * **Artifact versioning**: Tag module releases (e.g., v1.0.0) once feature-sets stabilize, so tasks refer to precise versions.
+
+4. **Deviation Detection & Correction**
+
+   * **Canonical workspace enforcement**: All work must occur under `C:\Users\WorkstationAdmin\dev\projects\DevSync\src\` (future: `C:\Users\robert\dev\projects\DevSync\src\`). If any command or file path targets elsewhere, **immediately warn** and direct migration.
+   * **Context drift alerts**: I will monitor for out-of-scope requests (e.g., editing other project files) and *pause* to re-anchor us to DevSync.
+   * **Syntax & formatting checks**: Commands must target PowerShell 7.5.1; multi-line blocks copy/paste-friendly; default values via switches, not `-Flag=Value`.
+
+5. **Continuous Proactive Feedback**
+
+   * **Clarification prompts**: Whenever requirements are ambiguous or could yield major benefit if expanded (e.g., “Should we add include/exclude filters now?”), I’ll highlight the gap and suggest next steps.
+   * **Educated-guess disclaimers**: I’ll explicitly note when a suggestion is based on best-guess (e.g., filesystem limits on deep paths) versus fact-checked.
+   * **Improvement suggestions**: If sharing a large doc or codebase would eliminate oversight, I’ll remind you (reflecting our success ingesting the full PowerShell 7.5 docs).
+
+--- docs\Section 3 – Canonical Files and Artifacts (README, LOGIC.md, CONFIG files, folder structure, etc.).txt ---
+[binary or unreadable]
+
+--- docs\Section 4 – Key Implementations (scripts, functions, modules).txt ---
+Section 4: Key Implementations (scripts, functions, modules)
+
+--- README.md ---
+# README.md
+
+DevSync – SyncDistinct Script is a PowerShell utility to synchronize the “distinct” (unique) files between two directories.  It finds files present in one directory but missing in the other, copies those files, and then clones their ACL permissions so that both locations end up with the same set of files and permissions.  This ensures that the union of files in SourceA and SourceB is preserved, without deleting anything.  It is implemented as a script module (`SyncDistinct.psm1`) that defines a `Sync-Distinct` function (or runs its logic when invoked).
+
+Installation Copy `SyncDistinct.psm1` into a PowerShell module path or any folder.  You can place it under a directory like `$HOMEDocumentsPowerShellModulesDevSyncSyncDistinct.psm1`, or simply import it from its location.  For example
+
+```powershell
+Import-Module 'CpathtoSyncDistinct.psm1'
+```
+
+This will load the script so you can call its cmdlet.  If the module file is not in `$EnvPSModulePath`, use the fully qualified path (as shown above).  Alternatively you can dot-source it in your session
+
+```powershell
+. 'CpathtoSyncDistinct.psm1'
+```
+
+Once loaded, the `Sync-Distinct` cmdlet is available.  (PowerShell’s module system automatically creates the `Sync-Distinct` command when the module is imported.)
+
+Usage The main command takes two folder paths as parameters, plus common switches
+
+```powershell
+Sync-Distinct -SourceA pathA -SourceB pathB [-Verbose] [-WhatIf]
+```
+
+ `-SourceA` and `-SourceB` are the two directories to synchronize (e.g. a local dev folder and a OneDrive folder).
+ `-Verbose` enables detailed output.
+ `-WhatIf` shows what actions would be taken without actually copying any files (a safety dry-run).
+
+For example, to simulate syncing from `CDev` into OneDrive, you could run
+
+```powershell
+Sync-Distinct -SourceA 'CDev' `
+              -SourceB 'CUsersWorkstationAdminOneDriveDocumentsDev' `
+              -WhatIf -Verbose
+```
+
+This will list all the file-copy and ACL-clone operations without making changes.  (Like the standard PowerShell `-WhatIf` output, it prints lines such as `Performing the operation Clone ACL on target CUsers…`.)
+
+Once you are satisfied with the preview, run the same command without `-WhatIf` to actually copy files and replicate ACLs.  After running without `-WhatIf`, both directories will contain the same set of files, and each copied file’s ACL will have been cloned from the original.
+
+Examples
+
+ Basic sync (dry run)
+
+  ```powershell
+  Sync-Distinct -SourceA 'CDev' -SourceB 'DBackupDev' -WhatIf -Verbose
+  ```
+
+  This prints which files would be copied from `CDev` to `DBackupDev` (and vice versa) and which ACLs would be cloned, without copying.
+
+ Actual sync
+
+  ```powershell
+  Sync-Distinct -SourceA 'CDev' -SourceB 'DBackupDev' -Verbose
+  ```
+
+  This performs the file copies and ACL updates. You should see verbose messages like Performing the operation Clone ACL on target ... for each file (confirming permissions were applied).
+
+No special installation beyond copying the `.psm1` file is required.  Because the module supports `-WhatIf` and `-Verbose`, you can safely test its actions before committing changes.  (The underlying code uses PowerShell’s `SupportsShouldProcess` model, so that specifying `-WhatIf` automatically previews each copyclone action.)
+
+--- root.py ---
+from pathlib import Path
+
+for path in sorted(Path(".").rglob("*")):
+    if path.is_file():
+        print(f"\n--- {path} ---")
+        try:
+            content = path.read_text(encoding="utf-8").strip()
+            print(content)
+        except Exception:
+            print("[binary or unreadable]")
+
+--- src\CONFIG.json ---
+# CONFIG.json
+
+A future-facing JSON configuration schema might include options for customizing the sync behavior. For example
+
+```json
+{
+  SourceA CpathtofolderA,
+  SourceB CpathtofolderB,
+  CloneAcl true,
+  Recursive true,
+  WhatIf false,
+  Verbose false,
+  IncludeFileTypes [],
+  ExcludeFolders [],
+  LogFile 
+}
+```
+
+ SourceASourceB (string) the two directory paths to synchronize.
+ CloneAcl (boolean) whether to replicate ACLs (permissions) on copied files (default `true`).
+ Recursive (boolean) whether to include subfolders (default `true`).
+ WhatIf (boolean) if `true`, show planned actions without copying (same as `-WhatIf`).
+ Verbose (boolean) if `true`, enable detailed logging.
+ IncludeFileTypes (array of strings) wildcard patterns to include (e.g. `[.txt,.md]`).
+ ExcludeFolders (array of strings) folder names to skip (e.g. `[.git,node_modules]`).
+ LogFile (string) path to a log file to write operations (if empty, no file logging).
+
+This stub shows possible keys and their types. A future version of the script could read such a JSON to override defaults or specify patterns.  (For example, users might want to skip temporary or backup files, control recursion, or log all actions to disk.)
+
+--- src\DevSync.psm1 ---
+[binary or unreadable]
+
+--- src\LOGIC.md ---
+[binary or unreadable]
+
+--- tests\TEST_PLAN.md ---
+# TEST_PLAN.md
+
+The TEST_PLAN.md outlines how we would verify the correctness of `Sync-Distinct`.  It includes both functional tests and edge cases, assuming automated tests (e.g. using Pester) or manual checks
+
+ Basic functionality
+
+   Create two empty temp directories. Run `Sync-Distinct`.  Expected No files to copy; directories remain empty.
+   Put a set of files (e.g. file1.txt, file2.txt) in `SourceA`, leave `SourceB` empty. Run sync. Expected After running without `-WhatIf`, all files from A appear in B with identical contents and ACLs. Running with `-WhatIf` shows the same file names in output (simulate mode).
+
+ Reverse direction
+
+   Put files only in `SourceB` (e.g. file3.txt) and not in `SourceA`. Sync. Expected Files from B appear in A.
+
+ Overlap and distinct
+
+   Place some common files in both (e.g. fileX.txt present in A and B), and some unique to each. After sync, all files should be in both directories. Existing common files should be unchanged (no duplication). Unique files should be copied. Verify that ACL of a newly-copied file matches the source (e.g. compare `Get-Acl`).
+
+ Nested directories
+
+   Test with subfolders. For example, `SourceAsubfile.txt` exists, `SourceBsub` does not. Sync should create the `sub` folder in B and copy `file.txt` into it.
+
+ File name conflicts
+
+   (If applicable) If a file has the same name in both but different contents, current logic treats them as “common” and does nothing. Test this scenario. We may consider adding a test for this e.g. `file.txt` in A (content A) and `file.txt` in B (content B). Verify that neither is overwritten. (This behavior should be documented, or code adapted if conflict resolution is desired.)
+
+ Permissions (ACL)
+
+   On a system that supports ACLs (e.g. NTFS), set a non-default ACL on a file in `SourceA` (e.g. grant a user specific permission). After sync, check that the copied file in `SourceB` has the same ACL entries. This verifies `Copy-Acl`. (Likewise test copying from B to A.)
+
+ Flags behavior
+
+   Run with `-WhatIf` and confirm no files are actually created or changed. The output should list all operations with What if prefix (see standard behavior).
+   Run with and without `-Verbose` to ensure verbose mode produces appropriate messages (each file copy and ACL clone).
+   Test that if one of the source paths does not exist, the script produces a clear error message (and does not attempt partial sync).
+
+ Error handling
+
+   Simulate a failure condition e.g. make a file in `SourceA` read-only or locked. The script should report an error for that file but continue processing others (we should verify no unhandled exceptions crash the script). Ideally, we catch copy errors and log them.
+
+ Performanceregression
+
+   For a large directory tree, measure that all expected files are copied. (Not necessary for correctness, but as a sanity check or benchmark.)
+
+Testing Tools We recommend using Pester (the PowerShell testing framework) to automate these tests. Pester tests would mock file system operations or use Temp folders, and could check results of `Sync-Distinct`.  For example, Pester can verify that after running the sync, directory contents match expected, and that ACLs were set.  (Pester has built-in support for testing script modules.) Manual tests as described above would also validate functionality.
